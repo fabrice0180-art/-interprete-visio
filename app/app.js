@@ -343,7 +343,8 @@ function setLiveTr(t, prov) {
 }
 
 /* =================== DeepL (facultatif) avec bascule locale =================== */
-const DL = { tail: null, count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false };
+const DL = { tail: null, builtin: false, hasBuiltin: false, count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false };
+const setDlKeyInfo = (i) => { DL.tail = i?.deeplTail ?? i?.tail ?? null; DL.builtin = !!(i?.deeplBuiltin ?? i?.builtin); DL.hasBuiltin = !!(i?.deeplHasBuiltin ?? i?.hasBuiltin); };
 const nf = (n) => Math.round(n).toLocaleString('fr-FR');
 function renderDl() {
   const st = $('#dlState'), barEl = $('#dlBar');
@@ -351,7 +352,9 @@ function renderDl() {
   const hasKey = !!DL.tail && !DL.editing;
   $('#dlKeyRow').classList.toggle('hidden', hasKey);
   $('#dlChange').classList.toggle('hidden', !hasKey);
-  $('#dlDel').classList.toggle('hidden', !DL.tail);
+  $('#dlDel').classList.toggle('hidden', !DL.tail || DL.builtin);
+  $('#dlChange').textContent = DL.builtin ? 'Utiliser ma propre clé' : 'Changer la clé';
+  $('#dlDel').textContent = DL.hasBuiltin ? 'Revenir à la clé intégrée' : 'Supprimer la clé';
   barEl.classList.toggle('hidden', !(hasKey && DL.limit));
   if (DL.limit) barEl.querySelector('span').style.width = Math.min(100, DL.count / DL.limit * 100) + '%';
   st.textContent = '';
@@ -362,7 +365,7 @@ function renderDl() {
   else if (!S.deepl) { b.textContent = 'DeepL désactivé : traducteur local utilisé.'; }
   else if (DL.lastErr === 'offline' || DL.lastErr === 'timeout') { b.className = 'warn'; b.textContent = 'DeepL injoignable : traducteur local utilisé.'; }
   else { b.className = 'okc'; b.textContent = 'DeepL actif.'; }
-  st.append(b, document.createTextNode(` Clé …${DL.tail}` + (DL.limit ? ` · ${nf(Math.min(DL.count, DL.limit))} / ${nf(DL.limit)} caractères ce mois` : '')));
+  st.append(b, document.createTextNode((DL.builtin ? ' Clé intégrée au logiciel' : ` Clé …${DL.tail}`) + (DL.limit ? ` · ${nf(Math.min(DL.count, DL.limit))} / ${nf(DL.limit)} caractères ce mois` : '')));
 }
 async function refreshUsage() {
   if (!DL.tail) return;
@@ -383,7 +386,7 @@ $('#dlSave').onclick = async () => {
   const r = await api.deeplSetKey(k);
   $('#dlSave').disabled = false;
   if (r.ok) {
-    $('#dlKey').value = ''; DL.tail = r.tail; DL.editing = false; DL.keyBad = false; DL.exhausted = false; DL.lastErr = null;
+    $('#dlKey').value = ''; setDlKeyInfo(r); DL.editing = false; DL.keyBad = false; DL.exhausted = false; DL.lastErr = null;
     DL.count = r.usage?.character_count || 0; DL.limit = r.usage?.character_limit || 0;
     DL.exhausted = !!DL.limit && DL.count >= DL.limit;
     S.deepl = true; saveS(); renderDl();
@@ -391,12 +394,12 @@ $('#dlSave').onclick = async () => {
     renderDl();
     const m = { key: 'Clé refusée : vérifie qu\'elle est complète (elle se termine par « :fx » pour l\'offre gratuite).', offline: 'Pas de connexion à DeepL : réessaie quand Internet fonctionne.', timeout: 'DeepL ne répond pas : réessaie plus tard.', quota: 'Clé valide, mais le quota du mois est déjà épuisé.' }[r.code] || ('Erreur DeepL (' + (r.status || r.code) + ').');
     $('#dlState').textContent = m;
-    if (r.code === 'quota') { const i = await api.info(); DL.tail = i.deeplTail; DL.exhausted = true; renderDl(); $('#dlState').prepend(m + ' '); }
+    if (r.code === 'quota') { const i = await api.info(); setDlKeyInfo(i); DL.exhausted = true; renderDl(); $('#dlState').prepend(m + ' '); }
   }
 };
 $('#dlKey').onkeydown = (e) => { if (e.key === 'Enter') $('#dlSave').click(); };
 $('#dlChange').onclick = () => { DL.editing = true; renderDl(); $('#dlKey').focus(); };
-$('#dlDel').onclick = async () => { await api.deeplSetKey(''); Object.assign(DL, { tail: null, count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false }); renderDl(); };
+$('#dlDel').onclick = async () => { const r = await api.deeplSetKey(''); Object.assign(DL, { count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false }); setDlKeyInfo(r); renderDl(); refreshUsage(); };
 
 async function translateFinal(text, src, ctx) {
   if (!text || src === S.tgt) return { text, engine: null, ms: 0 };
@@ -825,7 +828,7 @@ if (location.hash === '#test') window.__iv = { translateFinal, DL, renderDl };
     ? 'Sur Mac, le son de tout l\'ordinateur est capté (macOS 13 ou plus récent, autorisation « Enregistrement de l\'écran et de l\'audio système »).'
     : 'Sur PC, le son de tout l\'ordinateur est capté : idéal avec les applications Teams ou Zoom.';
   fillUi();
-  DL.tail = INFO.deeplTail; renderDl(); refreshUsage();
+  setDlKeyInfo(INFO); renderDl(); refreshUsage();
   if (await api.visioState()) $('#focusVisio').classList.remove('hidden');
   startPump();
   try { await initEngines(); } catch (e) { $('#engtxt').textContent = 'Erreur : ' + (e?.message || e); setPill('Erreur', ''); }

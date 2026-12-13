@@ -24,6 +24,10 @@ jobs:
         run: npm ci
       - name: Vérification du code
         run: node --check main.js && node --check preload.js
+      - name: Clé DeepL intégrée (secret DEEPL_API_KEY)
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+        run: node scripts/embed-key.js
       - name: Installateur Windows
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -46,6 +50,10 @@ jobs:
         run: bash native/mac/build.sh
       - name: Dépendances et moteur
         run: npm ci
+      - name: Clé DeepL intégrée (secret DEEPL_API_KEY)
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+        run: node scripts/embed-key.js
       - name: DMG universel
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"

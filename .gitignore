@@ -3,3 +3,4 @@ dist/
 app/vendor/
 native/mac/build/
 *.log
+cle-integree.json

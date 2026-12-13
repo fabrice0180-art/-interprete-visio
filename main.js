@@ -404,8 +404,25 @@ async function toPdf(md, title, sub) {
 }
 
 /* ---------------- DeepL (facultatif) ---------------- */
-// La clé est chiffrée par le système (Trousseau sur Mac, DPAPI sur Windows).
-function deeplKey() {
+// Clé intégrée au logiciel : ajoutée chiffrée à la fabrication (scripts/embed-key.js),
+// jamais présente dans le code du dépôt. Une clé saisie dans les réglages est prioritaire.
+const PEPPER = 'IV|fr.fabricem.interpretevisio|deepl|2026'; // identique à scripts/embed-key.js
+let builtin;
+function builtinKey() {
+  if (builtin !== undefined) return builtin;
+  builtin = null;
+  try {
+    const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'cle-integree.json'), 'utf8'));
+    const k = require('crypto').createHash('sha256').update(Buffer.concat([Buffer.from(f.s, 'base64'), Buffer.from(PEPPER)])).digest();
+    const d = require('crypto').createDecipheriv('aes-256-gcm', k, Buffer.from(f.iv, 'base64'));
+    d.setAuthTag(Buffer.from(f.tag, 'base64'));
+    const key = Buffer.concat([d.update(Buffer.from(f.d, 'base64')), d.final()]).toString('utf8');
+    builtin = { key, tail: f.tail || key.slice(-6) };
+  } catch { /* pas de clé intégrée */ }
+  return builtin;
+}
+// La clé de l'utilisateur est chiffrée par le système (Trousseau sur Mac, DPAPI sur Windows).
+function userKey() {
   const k = settings.deepl;
   if (!k) return null;
   try {
@@ -413,6 +430,10 @@ function deeplKey() {
     return k.plain || null;
   } catch { return null; }
 }
+const deeplKey = () => userKey() || builtinKey()?.key || null;
+const deeplInfo = () => settings.deepl
+  ? { tail: settings.deepl.tail, builtin: false, hasBuiltin: !!builtinKey() }
+  : { tail: builtinKey()?.tail || null, builtin: !!builtinKey(), hasBuiltin: !!builtinKey() };
 function setDeeplKey(key) {
   key = String(key || '').trim();
   if (!key) { delete settings.deepl; saveSettings(); return; }
@@ -458,14 +479,15 @@ async function deeplTranslate({ text, src, tgt, context }) {
 function setupIpc() {
   ipcMain.handle('app-info', () => {
     const { deepl, ...rest } = settings;
-    return { version: app.getVersion(), platform: process.platform, arch: process.arch, settings: rest, deeplTail: deepl?.tail || null };
+    const di = deeplInfo();
+    return { version: app.getVersion(), platform: process.platform, arch: process.arch, settings: rest, deeplTail: di.tail, deeplBuiltin: di.builtin, deeplHasBuiltin: di.hasBuiltin };
   });
   ipcMain.handle('deepl-set-key', async (e, key) => {
     setDeeplKey(key);
-    if (!key) return { ok: true, removed: true };
+    if (!key) return { ok: true, removed: true, ...deeplInfo() };
     const r = await deeplFetch('/v2/usage');
-    if (!r.ok) { if (r.code === 'key') { delete settings.deepl; saveSettings(); } return r; }
-    return { ok: true, tail: settings.deepl?.tail, usage: r.data };
+    if (!r.ok) { if (r.code === 'key') { delete settings.deepl; saveSettings(); } return { ...r, ...deeplInfo() }; }
+    return { ok: true, ...deeplInfo(), usage: r.data };
   });
   ipcMain.handle('deepl-usage', () => deeplFetch('/v2/usage'));
   ipcMain.handle('deepl-translate', (e, o) => deeplTranslate(o));
