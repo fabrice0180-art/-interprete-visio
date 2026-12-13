@@ -1,17 +1,17 @@
-INTERPRÈTE VISIO — Fabrice M.
-================================
+MOSTIK (ex-Interprète visio) — Fabrice M.
+==========================================
 
 Traduit en direct la personne qui parle dans une visio (Teams, Zoom, Meet),
 enregistre le cours (vidéo, audio, transcriptions) et en fait le résumé complet.
 Tout fonctionne sur l'ordinateur : le son ne part sur aucun serveur.
 
 INSTALLATION
-- Windows : lancer « Interprete-visio-Setup-x.y.z.exe ».
+- Windows : lancer « Mostik-Setup-x.y.z.exe ».
   Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
-- Mac (Intel et puce M) : ouvrir le DMG, glisser « Interprète visio » dans Applications.
+- Mac (Intel et puce M) : ouvrir le DMG, glisser « Mostik » dans Applications.
   Au premier lancement : clic droit sur l'application → « Ouvrir » → « Ouvrir ».
   Si macOS dit que l'application est endommagée, taper dans le Terminal :
-      xattr -cr "/Applications/Interprète visio.app"
+      xattr -cr "/Applications/Mostik.app"
 
 PREMIER LANCEMENT
 Le logiciel installe ses moteurs d'intelligence artificielle (environ 4 à 5 Go, une seule fois) :
@@ -29,7 +29,7 @@ UTILISATION
 2. Langues : langue de la personne qui parle (ou détection automatique) et langue de traduction.
 3. « Démarrer » : la traduction s'affiche pendant que la personne parle.
    « Sous-titres flottants » : une bande de sous-titres qui reste au-dessus de la visio.
-4. « Arrêter le cours » : tout est déjà enregistré dans Documents/Interprète visio/Cours <date>/ :
+4. « Arrêter le cours » : tout est déjà enregistré dans Documents/Mostik/Cours <date>/ (ou Documents/Interprète visio/ si ce dossier existait déjà) :
    - Vidéo du cours, Audio du cours
    - Transcription originale (ce qui a été dit, dans la langue parlée)
    - Transcription bilingue (.txt, Word, PDF) et sous-titres .srt

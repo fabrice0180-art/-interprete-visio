@@ -1,8 +1,8 @@
 {
   "name": "interprete-visio",
-  "productName": "Interprète visio",
-  "version": "1.3.2",
-  "description": "Traduction en direct et enregistrement des cours en visio",
+  "productName": "Mostik",
+  "version": "1.4.0",
+  "description": "Mostik — traduction en direct et enregistrement des cours en visio",
   "author": "Fabrice M.",
   "main": "main.js",
   "private": true,
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "fr.fabricem.interpretevisio",
-    "productName": "Interprète visio",
+    "productName": "Mostik",
     "copyright": "© 2026 Fabrice M.",
     "directories": {
       "output": "dist",
@@ -55,7 +55,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "executableName": "Interprete-visio"
+      "executableName": "Mostik"
     },
     "nsis": {
       "oneClick": false,
@@ -63,11 +63,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Interprète visio",
-      "artifactName": "Interprete-visio-Setup-${version}.exe",
+      "shortcutName": "Mostik",
+      "artifactName": "Mostik-Setup-${version}.exe",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "uninstallDisplayName": "Interprète visio ${version}",
+      "uninstallDisplayName": "Mostik ${version}",
       "installerLanguages": [
         "fr_FR"
       ],
@@ -90,9 +90,9 @@
       "gatekeeperAssess": false,
       "minimumSystemVersion": "12.0",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Interprète visio utilise le micro pour ajouter ta voix à l'enregistrement du cours et pour tes visios.",
-        "NSCameraUsageDescription": "Interprète visio utilise la caméra pour tes visios ouvertes dans le logiciel.",
-        "NSAudioCaptureUsageDescription": "Interprète visio capte le son de la visio pour le traduire et l'enregistrer."
+        "NSMicrophoneUsageDescription": "Mostik utilise le micro pour ajouter ta voix à l'enregistrement du cours et pour tes visios.",
+        "NSCameraUsageDescription": "Mostik utilise la caméra pour tes visios ouvertes dans le logiciel.",
+        "NSAudioCaptureUsageDescription": "Mostik capte le son de la visio pour le traduire et l'enregistrer."
       },
       "extraResources": [
         {
@@ -102,8 +102,8 @@
       ]
     },
     "dmg": {
-      "artifactName": "Interprete-visio-${version}-Mac-universel.dmg",
-      "title": "Interprète visio ${version}",
+      "artifactName": "Mostik-${version}-Mac-universel.dmg",
+      "title": "Mostik ${version}",
       "contents": [
         {
           "x": 150,

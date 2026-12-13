@@ -1,4 +1,4 @@
-// Interprète visio — processus principal (Electron)
+// Mostik (ex-Interprète visio) — processus principal (Electron)
 // Éditeur : Fabrice M.
 const {
   app, BrowserWindow, protocol, net, ipcMain, session, desktopCapturer,
@@ -14,7 +14,12 @@ const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = re
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
 
-app.setName('Interprète visio');
+app.setName('Mostik');
+// Garde les moteurs déjà téléchargés et les réglages de l'ancienne version « Interprète visio »
+{
+  const old = path.join(app.getPath('appData'), 'Interprète visio');
+  if (fs.existsSync(old)) app.setPath('userData', old);
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 
 // Accélération graphique pour les moteurs (WebGPU)
@@ -34,7 +39,10 @@ const SETTINGS_FILE = () => path.join(DATA(), 'reglages.json');
 let settings = {};
 function loadSettings() {
   try { settings = JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')); } catch { settings = {}; }
-  settings.saveDir ??= path.join(app.getPath('documents'), 'Interprète visio');
+  if (!settings.saveDir) {
+    const old = path.join(app.getPath('documents'), 'Interprète visio');
+    settings.saveDir = fs.existsSync(old) ? old : path.join(app.getPath('documents'), 'Mostik');
+  }
   return settings;
 }
 function saveSettings() {
@@ -86,7 +94,7 @@ function chromeUA() {
 function createMain() {
   win = new BrowserWindow({
     width: 1320, height: 880, minWidth: 980, minHeight: 640,
-    title: 'Interprète visio',
+    title: 'Mostik',
     backgroundColor: '#0b0e12',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
@@ -120,7 +128,7 @@ function openOverlay() {
     width: wa.width, height: h, x: wa.x, y: wa.y + wa.height - h,
     frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: false, resizable: true,
     minWidth: 420, minHeight: 130, backgroundColor: '#101418', hasShadow: true,
-    title: 'Interprète visio — mini', fullscreenable: false, maximizable: false,
+    title: 'Mostik — mini', fullscreenable: false, maximizable: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false }
   });
@@ -159,7 +167,7 @@ function openVisio(url) {
   ses.setPermissionCheckHandler((wc, perm) => ['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'speaker-selection'].includes(perm));
   if (visio && !visio.isDestroyed()) { visio.loadURL(target); visio.show(); return; }
   visio = new BrowserWindow({
-    width: 1280, height: 800, title: 'Visio — Interprète visio', backgroundColor: '#1b1b1b',
+    width: 1280, height: 800, title: 'Visio — Mostik', backgroundColor: '#1b1b1b',
     autoHideMenuBar: true,
     webPreferences: { partition: 'persist:visio', contextIsolation: true, sandbox: true, backgroundThrottling: false }
   });
@@ -372,7 +380,7 @@ async function toDocx(md, title, sub) {
     else children.push(new Paragraph({ children: runs(b.text), spacing: { after: 120 } }));
   }
   const doc = new Document({
-    creator: 'Interprète visio — Fabrice M.', title,
+    creator: 'Mostik — Fabrice M.', title,
     styles: { default: { document: { run: { font: 'Calibri', size: 23 } } } },
     sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children }]
   });
@@ -462,7 +470,7 @@ async function deeplFetch(pathname, body, timeoutMs = 6000) {
   try {
     const r = await net.fetch(deeplHost(key) + pathname, {
       method: body ? 'POST' : 'GET',
-      headers: { Authorization: `DeepL-Auth-Key ${key}`, 'Content-Type': 'application/json', 'User-Agent': `InterpreteVisio/${app.getVersion()}` },
+      headers: { Authorization: `DeepL-Auth-Key ${key}`, 'Content-Type': 'application/json', 'User-Agent': `Mostik/${app.getVersion()}` },
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal
     });
@@ -522,7 +530,7 @@ function setupIpc() {
     const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 360, height: 202 } });
     const mine = new Set([win, overlay].filter((w) => w && !w.isDestroyed()).map((w) => w.getMediaSourceId()));
     return {
-      list: list.filter((s) => !mine.has(s.id) && s.name && !/^(Interprète visio|Sous-titres)$/.test(s.name))
+      list: list.filter((s) => !mine.has(s.id) && s.name && !/^(Mostik|Mostik — mini|Interprète visio|Sous-titres)$/.test(s.name))
         .map((s) => ({ id: s.id, name: s.id.startsWith('screen:') ? (s.name === 'Entire Screen' ? 'Écran entier' : s.name.replace('Screen', 'Écran')) : s.name, screen: s.id.startsWith('screen:'), thumb: s.thumbnail.toDataURL() }))
     };
   });
@@ -562,7 +570,7 @@ function setupIpc() {
       const data = JSON.parse(await fsp.readFile(path.join(r.filePaths[0], 'session.json'), 'utf8'));
       courseDir = r.filePaths[0];
       return { dir: courseDir, data };
-    } catch { return { error: 'Ce dossier ne contient pas de cours enregistré par Interprète visio.' }; }
+    } catch { return { error: 'Ce dossier ne contient pas de cours enregistré par Mostik.' }; }
   });
   ipcMain.handle('rec-open', (e, name) => {
     const f = inCourse(name);

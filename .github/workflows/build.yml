@@ -60,8 +60,8 @@ jobs:
         run: npx electron-builder --mac dmg --universal --publish never
       - name: Vérification des deux architectures
         run: |
-          lipo -archs "dist/mac-universal/Interprète visio.app/Contents/MacOS/Interprète visio"
-          lipo -archs "dist/mac-universal/Interprète visio.app/Contents/Resources/bin/sysaudio"
+          lipo -archs "dist/mac-universal/Mostik.app/Contents/MacOS/Mostik"
+          lipo -archs "dist/mac-universal/Mostik.app/Contents/Resources/bin/sysaudio"
       - uses: actions/upload-artifact@v4
         with:
           name: mac
@@ -84,9 +84,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.v.outputs.version }}"
-          NOTES="Interprète visio ${{ steps.v.outputs.version }} — setup Windows et DMG universel (Intel + puce M). Au premier lancement, le logiciel installe ses moteurs d'IA (environ 4 à 5 Go, une seule fois)."
+          NOTES="Mostik ${{ steps.v.outputs.version }} — setup Windows et DMG universel (Intel + puce M). Au premier lancement, le logiciel installe ses moteurs d'IA (environ 4 à 5 Go, une seule fois)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/windows/*.exe out/mac/*.dmg --clobber
           else
-            gh release create "$TAG" out/windows/*.exe out/mac/*.dmg --title "Interprète visio ${{ steps.v.outputs.version }}" --notes "$NOTES"
+            gh release create "$TAG" out/windows/*.exe out/mac/*.dmg --title "Mostik ${{ steps.v.outputs.version }}" --notes "$NOTES"
           fi

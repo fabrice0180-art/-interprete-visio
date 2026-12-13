@@ -1,4 +1,4 @@
-// Interprète visio — interface et logique du cours
+// Mostik — interface et logique du cours
 const api = window.api;
 const $ = (s) => document.querySelector(s);
 
@@ -223,7 +223,7 @@ $('#pick').onclick = async () => {
   const r = await api.sources();
   const g = $('#grid'); g.textContent = '';
   if (r.denied) {
-    g.innerHTML = '<div><p><b>macOS doit autoriser Interprète visio à enregistrer l\'écran.</b></p><p class="small">Réglages Système → Confidentialité et sécurité → Enregistrement de l\'écran et de l\'audio système : active Interprète visio, puis relance le logiciel.</p><button id="opensec" style="margin-top:10px">Ouvrir les Réglages</button></div>';
+    g.innerHTML = '<div><p><b>macOS doit autoriser Mostik à enregistrer l\'écran.</b></p><p class="small">Réglages Système → Confidentialité et sécurité → Enregistrement de l\'écran et de l\'audio système : active Interprète visio, puis relance le logiciel.</p><button id="opensec" style="margin-top:10px">Ouvrir les Réglages</button></div>';
     $('#opensec').onclick = () => api.openScreenSettings();
     return;
   }

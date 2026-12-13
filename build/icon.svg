@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5B21B6"/>
+      <stop offset="0.45" stop-color="#C026D3"/>
+      <stop offset="0.75" stop-color="#F97316"/>
+      <stop offset="1" stop-color="#FDBA74"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9D174D"/>
+      <stop offset="1" stop-color="#3B0764"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE08A" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFE08A" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile"><rect x="56" y="56" width="912" height="912" rx="200"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="56" y="56" width="912" height="912" fill="url(#sky)"/>
+    <circle cx="512" cy="640" r="330" fill="url(#glow)"/>
+    <circle cx="512" cy="640" r="190" fill="#FFD84A"/>
+    <rect x="56" y="640" width="912" height="330" fill="url(#sea)"/>
+    <g fill="#FFD84A" opacity="0.85">
+      <rect x="380" y="672" width="264" height="16" rx="8"/>
+      <rect x="420" y="714" width="184" height="14" rx="7" opacity="0.8"/>
+      <rect x="456" y="752" width="112" height="12" rx="6" opacity="0.6"/>
+      <rect x="484" y="786" width="56" height="10" rx="5" opacity="0.45"/>
+    </g>
+    <g stroke="#FFFFFF" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke-width="16" opacity="0.9">
+        <path d="M330 300 L104 640"/>
+        <path d="M694 300 L920 640"/>
+        <path d="M257 410 V640"/><path d="M184 520 V640"/>
+        <path d="M767 410 V640"/><path d="M840 520 V640"/>
+        <path d="M391 380 V640"/><path d="M451 460 V640"/>
+        <path d="M573 460 V640"/><path d="M633 380 V640"/>
+      </g>
+      <path d="M330 640 V300 L512 540 L694 300 V640" stroke-width="58" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
+      <path d="M84 640 H940" stroke-width="44"/>
+    </g>
+  </g>
+</svg>

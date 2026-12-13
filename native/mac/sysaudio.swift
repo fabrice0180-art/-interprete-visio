@@ -1,6 +1,6 @@
 // sysaudio — capte le son de tout le Mac (ScreenCaptureKit, macOS 13+)
 // et l'écrit sur la sortie standard : PCM float 32 bits, mono, à la fréquence demandée.
-// Utilisé par Interprète visio (Fabrice M.).
+// Utilisé par Mostik (Fabrice M.).
 import Foundation
 import ScreenCaptureKit
 import CoreMedia
