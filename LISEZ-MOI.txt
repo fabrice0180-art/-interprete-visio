@@ -35,6 +35,15 @@ UTILISATION
    - Transcription bilingue (.txt, Word, PDF) et sous-titres .srt
    - « Générer le résumé » : Résumé du cours en Word, PDF et texte
 
+TRADUCTION DEEPL (FACULTATIF)
+- Créer une clé gratuite « DeepL API Free » sur deepl.com (environ 500 000 caractères par mois,
+  soit à peu près 10 h de cours). La clé se termine par « :fx ».
+- La coller dans le panneau « Traduction DeepL » puis « Enregistrer ». Elle est chiffrée sur l'ordinateur.
+- Les phrases définitives sont traduites par DeepL ; le texte provisoire reste traduit en local.
+- Quota épuisé, clé refusée ou pas d'Internet : le logiciel bascule tout seul sur le traducteur local.
+  Le mois suivant, DeepL reprend automatiquement.
+- Seul le texte part chez DeepL, jamais le son.
+
 Penser à prévenir le formateur et les participants que le cours est enregistré.
 
 FABRICATION (pour les mises à jour)

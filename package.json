@@ -1,7 +1,7 @@
 {
   "name": "interprete-visio",
   "productName": "Interprète visio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Traduction en direct et enregistrement des cours en visio",
   "author": "Fabrice M.",
   "main": "main.js",

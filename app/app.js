@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 
 const LANGS = { fr: 'Français', en: 'Anglais', uk: 'Ukrainien', ru: 'Russe', de: 'Allemand', es: 'Espagnol', it: 'Italien', pl: 'Polonais', pt: 'Portugais', ro: 'Roumain', nl: 'Néerlandais', ar: 'Arabe', zh: 'Chinois', tr: 'Turc' };
 const LANG_NATIVE = { fr: 'français', en: 'anglais', uk: 'ukrainien', ru: 'russe', de: 'allemand', es: 'espagnol', it: 'italien', pl: 'polonais', pt: 'portugais', ro: 'roumain', nl: 'néerlandais', ar: 'arabe', zh: 'chinois', tr: 'turc' };
-const DEF = { src: 'auto', tgt: 'uk', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '' };
+const DEF = { src: 'auto', tgt: 'uk', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '', deepl: true };
 let S = { ...DEF };
 let INFO = null;
 
@@ -342,6 +342,86 @@ function setLiveTr(t, prov) {
   pushOverlay();
 }
 
+/* =================== DeepL (facultatif) avec bascule locale =================== */
+const DL = { tail: null, count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false };
+const nf = (n) => Math.round(n).toLocaleString('fr-FR');
+function renderDl() {
+  const st = $('#dlState'), barEl = $('#dlBar');
+  $('#dlOn').checked = !!S.deepl;
+  const hasKey = !!DL.tail && !DL.editing;
+  $('#dlKeyRow').classList.toggle('hidden', hasKey);
+  $('#dlChange').classList.toggle('hidden', !hasKey);
+  $('#dlDel').classList.toggle('hidden', !DL.tail);
+  barEl.classList.toggle('hidden', !(hasKey && DL.limit));
+  if (DL.limit) barEl.querySelector('span').style.width = Math.min(100, DL.count / DL.limit * 100) + '%';
+  st.textContent = '';
+  if (!DL.tail) { st.textContent = 'Aucune clé : traduction 100 % sur l\'ordinateur.'; return; }
+  const b = document.createElement('span');
+  if (DL.keyBad) { b.className = 'warn'; b.textContent = 'Clé refusée par DeepL : traducteur local utilisé.'; }
+  else if (DL.exhausted) { b.className = 'warn'; b.textContent = 'Quota DeepL épuisé pour ce mois : traducteur local utilisé.'; }
+  else if (!S.deepl) { b.textContent = 'DeepL désactivé : traducteur local utilisé.'; }
+  else if (DL.lastErr === 'offline' || DL.lastErr === 'timeout') { b.className = 'warn'; b.textContent = 'DeepL injoignable : traducteur local utilisé.'; }
+  else { b.className = 'okc'; b.textContent = 'DeepL actif.'; }
+  st.append(b, document.createTextNode(` Clé …${DL.tail}` + (DL.limit ? ` · ${nf(Math.min(DL.count, DL.limit))} / ${nf(DL.limit)} caractères ce mois` : '')));
+}
+async function refreshUsage() {
+  if (!DL.tail) return;
+  const r = await api.deeplUsage();
+  if (r.ok) {
+    DL.count = r.data.character_count || 0; DL.limit = r.data.character_limit || 0;
+    DL.exhausted = !!DL.limit && DL.count >= DL.limit; DL.keyBad = false; DL.lastErr = null;
+  } else if (r.code === 'quota') DL.exhausted = true;
+  else if (r.code === 'key') DL.keyBad = true;
+  else DL.lastErr = r.code;
+  renderDl();
+}
+$('#dlOn').onchange = (e) => { S.deepl = e.target.checked; saveS(); renderDl(); };
+$('#dlSave').onclick = async () => {
+  const k = $('#dlKey').value.trim();
+  if (!k) { $('#dlKey').focus(); return; }
+  $('#dlSave').disabled = true; $('#dlState').textContent = 'Vérification de la clé…';
+  const r = await api.deeplSetKey(k);
+  $('#dlSave').disabled = false;
+  if (r.ok) {
+    $('#dlKey').value = ''; DL.tail = r.tail; DL.editing = false; DL.keyBad = false; DL.exhausted = false; DL.lastErr = null;
+    DL.count = r.usage?.character_count || 0; DL.limit = r.usage?.character_limit || 0;
+    DL.exhausted = !!DL.limit && DL.count >= DL.limit;
+    S.deepl = true; saveS(); renderDl();
+  } else {
+    renderDl();
+    const m = { key: 'Clé refusée : vérifie qu\'elle est complète (elle se termine par « :fx » pour l\'offre gratuite).', offline: 'Pas de connexion à DeepL : réessaie quand Internet fonctionne.', timeout: 'DeepL ne répond pas : réessaie plus tard.', quota: 'Clé valide, mais le quota du mois est déjà épuisé.' }[r.code] || ('Erreur DeepL (' + (r.status || r.code) + ').');
+    $('#dlState').textContent = m;
+    if (r.code === 'quota') { const i = await api.info(); DL.tail = i.deeplTail; DL.exhausted = true; renderDl(); $('#dlState').prepend(m + ' '); }
+  }
+};
+$('#dlKey').onkeydown = (e) => { if (e.key === 'Enter') $('#dlSave').click(); };
+$('#dlChange').onclick = () => { DL.editing = true; renderDl(); $('#dlKey').focus(); };
+$('#dlDel').onclick = async () => { await api.deeplSetKey(''); Object.assign(DL, { tail: null, count: 0, limit: 0, exhausted: false, keyBad: false, lastErr: null, editing: false }); renderDl(); };
+
+async function translateFinal(text, src, ctx) {
+  if (!text || src === S.tgt) return { text, engine: null, ms: 0 };
+  if (S.deepl && DL.tail && !DL.exhausted && !DL.keyBad) {
+    const r = await api.deeplTranslate({ text, src, tgt: S.tgt, context: ctx });
+    if (r.ok && r.text) {
+      DL.count += text.length; DL.lastErr = null;
+      if (DL.limit && DL.count >= DL.limit) DL.exhausted = true;
+      renderDl();
+      return { text: r.text, engine: 'DeepL', ms: r.ms };
+    }
+    if (r.code === 'quota') { DL.exhausted = true; livest('Quota DeepL épuisé : bascule sur le traducteur local.'); }
+    else if (r.code === 'key') { DL.keyBad = true; livest('Clé DeepL refusée : bascule sur le traducteur local.'); }
+    else DL.lastErr = r.code;
+    renderDl();
+  }
+  const t0 = performance.now();
+  const t = await translate(text, src);
+  return { text: t, engine: 'local', ms: performance.now() - t0 };
+}
+function showTrInfo(engine, ms) {
+  if (!engine) return;
+  $('#trinfo').textContent = `Traduction : ${engine === 'DeepL' ? 'DeepL' : 'locale'} · ${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+}
+
 /* =================== Historique et fichiers de transcription =================== */
 let segs = [];
 let meta = null;
@@ -353,8 +433,13 @@ function addFinal(s) {
   if (s.lang === S.tgt) { s.tr = s.orig; updSeg(s); }
   else {
     s.tr = undefined;
+    const ctx = segs.slice(-4, -1).map((x) => x.orig).join(' ');
     mtChain = mtChain.then(async () => {
-      try { s.tr = await translate(s.orig, s.lang); } catch { s.tr = null; }
+      try {
+        const r = await translateFinal(s.orig, s.lang, ctx);
+        s.tr = r.text ?? null; s.eng = r.engine;
+        showTrInfo(r.engine, r.ms);
+      } catch { s.tr = null; }
       updSeg(s); scheduleSave();
     });
   }
@@ -367,7 +452,7 @@ function addSegEl(s) {
   const d = document.createElement('div'); d.className = 'seg';
   d.innerHTML = '<time></time><div><div class="tr"></div><div class="or"><span class="lg"></span><span class="o"></span></div></div>';
   d.querySelector('time').textContent = fmt(s.t);
-  d.querySelector('.lg').textContent = (s.lang || '?').toUpperCase() + (s.lang !== (meta?.tgt || S.tgt) ? ' → ' + (meta?.tgt || S.tgt).toUpperCase() : '');
+  s.lgEl = d.querySelector('.lg');
   d.querySelector('.o').textContent = s.orig;
   Object.defineProperty(s, 'el', { value: d, enumerable: false, writable: true });
   h.append(d); updSeg(s);
@@ -376,9 +461,10 @@ function addSegEl(s) {
 function updSeg(s) {
   const tr = s.tr === undefined ? '…' : s.tr === null ? '(traduction indisponible pour cette langue)' : s.tr;
   if (s.el) s.el.querySelector('.tr').textContent = tr;
+  if (s.lgEl) s.lgEl.textContent = (s.lang || '?').toUpperCase() + (s.lang !== (meta?.tgt || S.tgt) ? ' → ' + (meta?.tgt || S.tgt).toUpperCase() + (s.eng === 'DeepL' ? ' · DeepL' : '') : '');
   if (recording && !inSeg && s === segs[segs.length - 1]) setLiveTr(tr, s.tr === undefined);
 }
-const plain = () => segs.map(({ t, e, lang, orig, tr }) => ({ t, e, lang, orig, tr: tr ?? null }));
+const plain = () => segs.map(({ t, e, lang, orig, tr, eng }) => ({ t, e, lang, orig, tr: tr ?? null, eng: eng || null }));
 function headerTxt(m) {
   const d = new Date(m.at);
   return `Cours du ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` + (m.dur ? ` — durée ${fmt(m.dur)}` : '');
@@ -412,6 +498,7 @@ async function saveTranscripts() {
 }
 
 /* =================== Enregistrement =================== */
+let usageT = null;
 let recording = false, disp = null, mic = null, recs = [], timer = null, meterT = null, t0 = 0, helperOff = null, courseDir = null;
 const pick = (l) => l.find((m) => MediaRecorder.isTypeSupported(m));
 const VM = ['video/mp4;codecs=avc1,opus', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -511,6 +598,9 @@ async function start() {
   at?.addEventListener('ended', stop);
 
   recording = true; t0 = performance.now();
+  $('#trinfo').textContent = '';
+  refreshUsage();
+  usageT = setInterval(refreshUsage, 180000);
   api.setRecording(true);
   $('#start').classList.add('hidden'); $('#stop').classList.remove('hidden'); $('#outbox').classList.add('hidden');
   $('#mVisio').disabled = $('#mScreen').disabled = true;
@@ -524,7 +614,7 @@ async function stop() {
   if (!recording) return;
   recording = false;
   $('#stop').disabled = true; setPill('Finalisation…', 'busy');
-  clearInterval(timer); clearInterval(meterT); $('#meter span').style.width = '0';
+  clearInterval(timer); clearInterval(meterT); clearInterval(usageT); $('#meter span').style.width = '0';
   meta.dur = (performance.now() - t0) / 1000;
   for (const r of recs) if (r.state !== 'inactive') r.stop();
   await Promise.all(recs.map((r) => r.finished));
@@ -725,6 +815,7 @@ api.onMenu(async (what) => {
 });
 
 /* =================== Démarrage =================== */
+if (location.hash === '#test') window.__iv = { translateFinal, DL, renderDl };
 (async () => {
   INFO = await api.info();
   S = { ...DEF, ...(INFO.settings.ui || {}) };
@@ -734,6 +825,7 @@ api.onMenu(async (what) => {
     ? 'Sur Mac, le son de tout l\'ordinateur est capté (macOS 13 ou plus récent, autorisation « Enregistrement de l\'écran et de l\'audio système »).'
     : 'Sur PC, le son de tout l\'ordinateur est capté : idéal avec les applications Teams ou Zoom.';
   fillUi();
+  DL.tail = INFO.deeplTail; renderDl(); refreshUsage();
   if (await api.visioState()) $('#focusVisio').classList.remove('hidden');
   startPump();
   try { await initEngines(); } catch (e) { $('#engtxt').textContent = 'Erreur : ' + (e?.message || e); setPill('Erreur', ''); }

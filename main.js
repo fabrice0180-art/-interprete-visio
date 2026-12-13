@@ -2,7 +2,7 @@
 // Éditeur : Fabrice M.
 const {
   app, BrowserWindow, protocol, net, ipcMain, session, desktopCapturer,
-  dialog, shell, systemPreferences, Menu, screen
+  dialog, shell, systemPreferences, Menu, screen, safeStorage
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -92,7 +92,7 @@ function createMain() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
   });
-  win.loadURL('app://local/index.html');
+  win.loadURL('app://local/index.html' + (process.env.IV_TEST ? '#test' : ''));
   win.on('close', (e) => {
     if (win.__recording) {
       const r = dialog.showMessageBoxSync(win, {
@@ -403,10 +403,73 @@ async function toPdf(md, title, sub) {
   } finally { w.destroy(); }
 }
 
+/* ---------------- DeepL (facultatif) ---------------- */
+// La clé est chiffrée par le système (Trousseau sur Mac, DPAPI sur Windows).
+function deeplKey() {
+  const k = settings.deepl;
+  if (!k) return null;
+  try {
+    if (k.enc && safeStorage.isEncryptionAvailable()) return safeStorage.decryptString(Buffer.from(k.enc, 'base64'));
+    return k.plain || null;
+  } catch { return null; }
+}
+function setDeeplKey(key) {
+  key = String(key || '').trim();
+  if (!key) { delete settings.deepl; saveSettings(); return; }
+  settings.deepl = safeStorage.isEncryptionAvailable()
+    ? { enc: safeStorage.encryptString(key).toString('base64'), tail: key.slice(-6) }
+    : { plain: key, tail: key.slice(-6) };
+  saveSettings();
+}
+const deeplHost = (key) => process.env.IV_DEEPL_HOST || (key.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com');
+const DEEPL_TGT = { en: 'EN-GB', pt: 'PT-PT', zh: 'ZH-HANS' };
+async function deeplFetch(pathname, body, timeoutMs = 6000) {
+  const key = deeplKey();
+  if (!key) return { ok: false, code: 'nokey' };
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await net.fetch(deeplHost(key) + pathname, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `DeepL-Auth-Key ${key}`, 'Content-Type': 'application/json', 'User-Agent': `InterpreteVisio/${app.getVersion()}` },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal
+    });
+    if (r.status === 456) return { ok: false, code: 'quota' };
+    if (r.status === 403 || r.status === 401) return { ok: false, code: 'key' };
+    if (r.status === 429) return { ok: false, code: 'busy' };
+    if (!r.ok) return { ok: false, code: 'http', status: r.status };
+    return { ok: true, data: await r.json() };
+  } catch (e) {
+    return { ok: false, code: e.name === 'AbortError' ? 'timeout' : 'offline' };
+  } finally { clearTimeout(t); }
+}
+async function deeplTranslate({ text, src, tgt, context }) {
+  const t0 = Date.now();
+  const body = { text: [text], target_lang: DEEPL_TGT[tgt] || tgt.toUpperCase() };
+  if (src) body.source_lang = src.toUpperCase();
+  if (context) body.context = String(context).slice(-1500);
+  const r = await deeplFetch('/v2/translate', body, 5000);
+  if (!r.ok) return { ...r, ms: Date.now() - t0 };
+  return { ok: true, text: r.data?.translations?.[0]?.text ?? null, ms: Date.now() - t0 };
+}
+
 /* ---------------- Échanges avec l'interface ---------------- */
 function setupIpc() {
-  ipcMain.handle('app-info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, settings }));
-  ipcMain.handle('settings-set', (e, patch) => { Object.assign(settings, patch || {}); saveSettings(); return settings; });
+  ipcMain.handle('app-info', () => {
+    const { deepl, ...rest } = settings;
+    return { version: app.getVersion(), platform: process.platform, arch: process.arch, settings: rest, deeplTail: deepl?.tail || null };
+  });
+  ipcMain.handle('deepl-set-key', async (e, key) => {
+    setDeeplKey(key);
+    if (!key) return { ok: true, removed: true };
+    const r = await deeplFetch('/v2/usage');
+    if (!r.ok) { if (r.code === 'key') { delete settings.deepl; saveSettings(); } return r; }
+    return { ok: true, tail: settings.deepl?.tail, usage: r.data };
+  });
+  ipcMain.handle('deepl-usage', () => deeplFetch('/v2/usage'));
+  ipcMain.handle('deepl-translate', (e, o) => deeplTranslate(o));
+  ipcMain.handle('settings-set', (e, patch) => { const { deepl, ...safe } = patch || {}; Object.assign(settings, safe); saveSettings(); return true; });
   ipcMain.handle('choose-dir', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: settings.saveDir });
     if (r.canceled || !r.filePaths[0]) return null;

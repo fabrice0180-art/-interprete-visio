@@ -50,5 +50,9 @@ contextBridge.exposeInMainWorld('api', {
   exportDoc: (o) => ipcRenderer.invoke('export', o),
   setRecording: (v) => ipcRenderer.invoke('set-recording', v),
 
+  deeplSetKey: (k) => ipcRenderer.invoke('deepl-set-key', k),
+  deeplUsage: () => ipcRenderer.invoke('deepl-usage'),
+  deeplTranslate: (o) => ipcRenderer.invoke('deepl-translate', o),
+
   onMenu: on('menu')
 });
