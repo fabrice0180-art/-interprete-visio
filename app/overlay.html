@@ -23,6 +23,10 @@ button svg{width:18px;height:18px;fill:currentColor}
 #dot.on{background:var(--red);animation:b 1.2s infinite}
 #dot.pz{background:var(--acc)}
 @keyframes b{50%{opacity:.25}}
+select{-webkit-app-region:no-drag;height:34px;border-radius:9px;border:1px solid var(--pan-btnline);background:var(--pan-btn);color:var(--pan-ink);font:600 12.5px/1 "Segoe UI",-apple-system,sans-serif;padding:0 6px;max-width:170px;cursor:pointer}
+select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#fsz{font-size:12px;color:var(--pan-mut);min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+#band{font-family:var(--ff,inherit)}
 #st{flex:1;min-width:0;font-size:12px;color:var(--acc-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 #band{flex:1;min-height:0;margin-top:8px;overflow-y:auto;-webkit-app-region:no-drag;user-select:text;scrollbar-width:thin;scrollbar-color:var(--pan-btnline) transparent;position:relative}
 #in{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-right:6px;box-sizing:border-box}
@@ -47,6 +51,10 @@ body:not(.fr) .s .o,body:not(.fr) #or{display:none}
   <button id="stop" title="Arrêter le cours" aria-label="Arrêter le cours"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
   <span id="clock"><i id="dot"></i><span id="time">00:00</span></span>
   <span id="st"></span>
+  <button id="fsm" title="Texte plus petit" aria-label="Texte plus petit">A−</button>
+  <span id="fsz" aria-live="polite"></span>
+  <button id="fsp" title="Texte plus grand" aria-label="Texte plus grand">A+</button>
+  <select id="font" title="Police du bandeau" aria-label="Police du bandeau"></select>
   <button id="fr" title="Afficher aussi le texte d'origine" aria-label="Afficher le texte d'origine" aria-pressed="false">FR</button>
   <button id="big" title="Revenir à la grande fenêtre" aria-label="Agrandir"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4.3 4.3-1.4 1.4L6 7.4V10H4zm16 16h-6v-2h2.6l-4.3-4.3 1.4-1.4 4.3 4.3V14h2z"/></svg></button>
   <button id="x" title="Fermer la mini interface" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
@@ -70,6 +78,37 @@ body:not(.fr) .s .o,body:not(.fr) #or{display:none}
   try { showOr = localStorage.getItem('iv-mini-fr') === '1'; } catch {}
   const setFr = () => { $('fr').setAttribute('aria-pressed', String(showOr)); document.body.classList.toggle('fr', showOr); };
   setFr();
+  const FONTS = {
+    sys: ['Police du système', '"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif'],
+    arial: ['Arial', 'Arial,"Helvetica Neue",Helvetica,sans-serif'],
+    verdana: ['Verdana (très lisible)', 'Verdana,Geneva,sans-serif'],
+    tahoma: ['Tahoma', 'Tahoma,Verdana,sans-serif'],
+    trebuchet: ['Trebuchet MS', '"Trebuchet MS",Arial,sans-serif'],
+    georgia: ['Georgia', 'Georgia,"Times New Roman",serif'],
+    times: ['Times New Roman', '"Times New Roman",Times,serif'],
+    courier: ['Courier New', '"Courier New",Courier,monospace']
+  };
+  const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  let fs = Math.min(64, Math.max(16, Number(get('iv-mini-fs', 26)) || 26));
+  let font = FONTS[get('iv-mini-font', 'sys')] ? get('iv-mini-font', 'sys') : 'sys';
+  for (const [k, [n, f]] of Object.entries(FONTS)) { const o = document.createElement('option'); o.value = k; o.textContent = n; o.style.fontFamily = f; $('font').append(o); }
+  function applyText() {
+    document.body.style.setProperty('--fs', fs + 'px');
+    document.body.style.setProperty('--ff', FONTS[font][1]);
+    $('font').value = font; $('fsz').textContent = fs;
+    $('fsm').disabled = fs <= 16; $('fsp').disabled = fs >= 64;
+  }
+  applyText();
+  const setFs = (v) => { const stick = atBottom(); fs = Math.min(64, Math.max(16, v)); put('iv-mini-fs', fs); applyText(); if (stick) toBottom(); };
+  $('fsm').onclick = () => setFs(fs - 2);
+  $('fsp').onclick = () => setFs(fs + 2);
+  $('font').onchange = (e) => { const stick = atBottom(); font = e.target.value; put('iv-mini-font', font); applyText(); if (stick) toBottom(); };
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === '+' || e.key === '=') { setFs(fs + 2); e.preventDefault(); }
+    else if (e.key === '-') { setFs(fs - 2); e.preventDefault(); }
+  });
   const atBottom = () => band.scrollHeight - band.scrollTop - band.clientHeight < 40;
   const toBottom = () => { band.scrollTop = band.scrollHeight; $('live').classList.remove('show'); };
   band.addEventListener('scroll', () => $('live').classList.toggle('show', !atBottom()));
@@ -93,7 +132,6 @@ body:not(.fr) .s .o,body:not(.fr) #or{display:none}
   }
   window.api.onOverlayText((d) => {
     const stick = atBottom();
-    if (d.fs) document.body.style.setProperty('--fs', Math.max(16, Math.round(d.fs * 0.78)) + 'px');
     if (d.course !== undefined && d.course !== course) { course = d.course; segs.clear(); $('hist').textContent = ''; }
     for (const h of d.hist || []) { const e = segEl(h.i); e.children[0].textContent = h.tr; e.children[1].textContent = h.or || ''; }
     const last = d.hist?.length ? d.hist[d.hist.length - 1].i : null;

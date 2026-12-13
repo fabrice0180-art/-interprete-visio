@@ -40,6 +40,8 @@ MINI INTERFACE (pour garder Teams visible)
   de l'écran, toujours au-dessus de Teams (il n'apparaît pas dans les partages d'écran).
 - Boutons : ▶ démarrer ou reprendre, ⏸ pause, ■ arrêter le cours, FR pour afficher aussi le texte
   d'origine, ⤢ pour revenir à la grande fenêtre, ✕ pour fermer le bandeau.
+- A− / A+ (ou Ctrl − / Ctrl +) : taille du texte du bandeau ; liste déroulante : police de caractères.
+  Les deux réglages sont mémorisés.
 - Le bandeau garde tout ce qui a été dit : molette ou flèches pour remonter, « Revenir au direct »
   pour retrouver la traduction en cours. On peut le déplacer et l'agrandir à la souris.
 - Pause : rien n'est traduit ni enregistré pendant la pause ; la durée reprend où elle s'était arrêtée.
