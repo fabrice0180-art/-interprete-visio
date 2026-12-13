@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 
 const LANGS = { fr: 'Français', en: 'Anglais', uk: 'Ukrainien', ru: 'Russe', de: 'Allemand', es: 'Espagnol', it: 'Italien', pl: 'Polonais', pt: 'Portugais', ro: 'Roumain', nl: 'Néerlandais', ar: 'Arabe', zh: 'Chinois', tr: 'Turc' };
 const LANG_NATIVE = { fr: 'français', en: 'anglais', uk: 'ukrainien', ru: 'russe', de: 'allemand', es: 'espagnol', it: 'italien', pl: 'polonais', pt: 'portugais', ro: 'roumain', nl: 'néerlandais', ar: 'arabe', zh: 'chinois', tr: 'turc' };
-const DEF = { src: 'auto', tgt: 'uk', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '', deepl: true, theme: 'auto' };
+const DEF = { src: 'auto', tgt: 'ru', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '', deepl: true, theme: 'blanc' };
 let S = { ...DEF };
 let INFO = null;
 
@@ -141,6 +141,7 @@ async function loadMt() {
 
 /* =================== Thèmes de couleurs =================== */
 const THEMES = [
+  { id: 'blanc', name: 'Blanc et noir', sw: ['#ffffff', '#000000', '#d4d4d4'] },
   { id: 'auto', name: 'Automatique', sw: ['#ffffff', '#101418', '#ffd84a'] },
   { id: 'clair', name: 'Clair', sw: ['#ffffff', '#f3f5f8', '#ffd84a'] },
   { id: 'sombre', name: 'Sombre', sw: ['#0b0e12', '#101418', '#ffd84a'] },
@@ -908,6 +909,8 @@ if (location.hash === '#test') window.__iv = { translateFinal, DL, renderDl };
 (async () => {
   INFO = await api.info();
   S = { ...DEF, ...(INFO.settings.ui || {}) };
+  // 1.3.1 : traduction en russe et thème blanc par défaut (une seule fois)
+  if (!S.v131) { if (S.tgt === 'uk') S.tgt = 'ru'; if (!S.theme || S.theme === 'auto') S.theme = 'blanc'; S.v131 = true; saveS(); }
   $('#ver').textContent = `version ${INFO.version} · Fabrice M.`;
   $('#savedir').textContent = 'Cours enregistrés dans : ' + INFO.settings.saveDir;
   $('#screenNote').textContent = INFO.platform === 'darwin'

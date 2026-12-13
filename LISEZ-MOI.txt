@@ -45,7 +45,7 @@ MINI INTERFACE (pour garder Teams visible)
 - Pause : rien n'est traduit ni enregistré pendant la pause ; la durée reprend où elle s'était arrêtée.
 
 THÈMES DE COULEURS
-- Panneau « Apparence » : Automatique, Clair, Sombre, Nuit bleue, Coucher de soleil, Forêt, Lavande,
+- Panneau « Apparence » : Blanc et noir (par défaut), Automatique, Clair, Sombre, Nuit bleue, Coucher de soleil, Forêt, Lavande,
   Rose poudré, Contraste élevé. Le thème s'applique aussi à la mini interface.
 
 TRADUCTION DEEPL
