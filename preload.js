@@ -37,6 +37,12 @@ contextBridge.exposeInMainWorld('api', {
   overlayOpen: () => ipcRenderer.invoke('overlay-open'),
   overlayClose: () => ipcRenderer.invoke('overlay-close'),
   overlayText: (d) => ipcRenderer.send('overlay-text', d),
+  setTheme: (c) => ipcRenderer.send('theme', c),
+  onTheme: on('theme'),
+  miniCmd: (c) => ipcRenderer.send('mini-cmd', c),
+  onMiniCmd: on('mini-cmd'),
+  onOverlayReady: on('overlay-ready'),
+  mainMinimize: () => ipcRenderer.invoke('main-minimize'),
   onOverlayText: on('overlay-text'),
   onOverlayClosed: on('overlay-closed'),
 

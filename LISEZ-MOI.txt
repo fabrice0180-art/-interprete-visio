@@ -35,6 +35,19 @@ UTILISATION
    - Transcription bilingue (.txt, Word, PDF) et sous-titres .srt
    - « Générer le résumé » : Résumé du cours en Word, PDF et texte
 
+MINI INTERFACE (pour garder Teams visible)
+- Bouton « Mini interface » : la grande fenêtre se range et un bandeau toute largeur s'affiche en bas
+  de l'écran, toujours au-dessus de Teams (il n'apparaît pas dans les partages d'écran).
+- Boutons : ▶ démarrer ou reprendre, ⏸ pause, ■ arrêter le cours, FR pour afficher aussi le texte
+  d'origine, ⤢ pour revenir à la grande fenêtre, ✕ pour fermer le bandeau.
+- Le bandeau garde tout ce qui a été dit : molette ou flèches pour remonter, « Revenir au direct »
+  pour retrouver la traduction en cours. On peut le déplacer et l'agrandir à la souris.
+- Pause : rien n'est traduit ni enregistré pendant la pause ; la durée reprend où elle s'était arrêtée.
+
+THÈMES DE COULEURS
+- Panneau « Apparence » : Automatique, Clair, Sombre, Nuit bleue, Coucher de soleil, Forêt, Lavande,
+  Rose poudré, Contraste élevé. Le thème s'applique aussi à la mini interface.
+
 TRADUCTION DEEPL
 - Le logiciel contient une clé DeepL intégrée et chiffrée : DeepL marche dès l'installation,
   sans rien saisir (environ 500 000 caractères par mois, soit à peu près 10 h de cours).

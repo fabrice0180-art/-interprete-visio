@@ -2,30 +2,126 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Sous-titres</title>
+<title>Interprète visio — mini</title>
 <style>
-html,body{margin:0;height:100%;background:#101418;color:#fff;font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden}
-body{display:flex;flex-direction:column;justify-content:flex-end;padding:12px 18px 14px;box-sizing:border-box;-webkit-app-region:drag;border-top:3px solid #ffd84a}
-#t{font-size:var(--fs,30px);font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#o{color:#9aa5b1;font-size:calc(var(--fs,30px)*.52);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root{--pan:#101418;--pan-ink:#fff;--pan-mut:#9aa5b1;--pan-btn:#1d232b;--pan-btnline:#303844;--pan-tag:#cfd6dd;--pan-line:#262c34;--acc:#ffd84a;--acc-ink:#101418;--acc-txt:#ffd84a;--red:#e5484d}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--pan);color:var(--pan-ink);font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-direction:column;box-sizing:border-box;padding:8px 10px 10px;border-top:3px solid var(--acc);-webkit-app-region:drag;user-select:none}
+#bar{display:flex;align-items:center;gap:6px;flex:none}
+button{-webkit-app-region:no-drag;width:34px;height:34px;border-radius:9px;border:1px solid var(--pan-btnline);background:var(--pan-btn);color:var(--pan-ink);display:inline-grid;place-items:center;cursor:pointer;padding:0;font:700 11px/1 inherit}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button svg{width:18px;height:18px;fill:currentColor}
+#play{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+#stop{background:var(--red);color:#fff;border-color:var(--red)}
+#play[aria-pressed=true]{opacity:.35}
+#pause[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+#fr[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+#clock{display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:13px;color:var(--pan-mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--pan-mut)}
+#dot.on{background:var(--red);animation:b 1.2s infinite}
+#dot.pz{background:var(--acc)}
+@keyframes b{50%{opacity:.25}}
+#st{flex:1;min-width:0;font-size:12px;color:var(--acc-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#band{flex:1;min-height:0;margin-top:8px;overflow-y:auto;-webkit-app-region:no-drag;user-select:text;scrollbar-width:thin;scrollbar-color:var(--pan-btnline) transparent;position:relative}
+#in{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-right:6px;box-sizing:border-box}
+#band p{margin:0;line-height:1.25}
+.s{padding:3px 0}
+.s .t{color:var(--pan-mut);font-size:calc(var(--fs,26px)*.8);font-weight:500}
+.s.last .t{color:var(--pan-ink);opacity:.85}
+.s .o,#or{color:var(--pan-mut);font-size:calc(var(--fs,26px)*.52);margin-top:2px}
+body:not(.fr) .s .o,body:not(.fr) #or{display:none}
+#cur{font-size:var(--fs,26px);font-weight:700;padding-top:3px}
 .prov{opacity:.65}
-#x{position:absolute;top:8px;right:10px;-webkit-app-region:no-drag;background:#1d232b;color:#cfd6dd;border:1px solid #303844;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:14px;line-height:1}
+#live{position:absolute;right:16px;bottom:12px;width:auto;height:30px;padding:0 12px;border-radius:99px;background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-size:12.5px;gap:6px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#live.show{display:inline-flex;align-items:center}
+#wrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+@media (prefers-reduced-motion:reduce){#dot.on{animation:none}}
 </style>
 </head>
 <body>
-<button id="x" title="Fermer les sous-titres" aria-label="Fermer">✕</button>
-<div id="t">En attente de la première phrase…</div>
-<div id="o"></div>
+<div id="bar">
+  <button id="play" title="Démarrer / reprendre" aria-label="Démarrer ou reprendre"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
+  <button id="pause" title="Pause" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg></button>
+  <button id="stop" title="Arrêter le cours" aria-label="Arrêter le cours"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  <span id="clock"><i id="dot"></i><span id="time">00:00</span></span>
+  <span id="st"></span>
+  <button id="fr" title="Afficher aussi le texte d'origine" aria-label="Afficher le texte d'origine" aria-pressed="false">FR</button>
+  <button id="big" title="Revenir à la grande fenêtre" aria-label="Agrandir"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4.3 4.3-1.4 1.4L6 7.4V10H4zm16 16h-6v-2h2.6l-4.3-4.3 1.4-1.4 4.3 4.3V14h2z"/></svg></button>
+  <button id="x" title="Fermer la mini interface" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+</div>
+<div id="wrap">
+  <div id="band" aria-live="polite" tabindex="0" aria-label="Traduction du cours, fais défiler pour revoir ce qui a été dit">
+    <div id="in">
+      <div id="hist"></div>
+      <p id="cur">Prêt : clique sur ▶ pour démarrer.</p>
+      <p id="or"></p>
+    </div>
+  </div>
+  <button id="live" title="Revenir à la traduction en direct">↓ Revenir au direct</button>
+</div>
 <script>
 {
-  const t = document.getElementById('t'), o = document.getElementById('o');
-  window.api.onOverlayText((d) => {
-    t.textContent = d.tr || '…';
-    t.classList.toggle('prov', !!d.prov);
-    o.textContent = d.or || '';
-    if (d.fs) document.body.style.setProperty('--fs', Math.round(d.fs * 0.9) + 'px');
+  const $ = (s) => document.getElementById(s);
+  const band = $('band');
+  let showOr = false, course = null;
+  const segs = new Map();
+  try { showOr = localStorage.getItem('iv-mini-fr') === '1'; } catch {}
+  const setFr = () => { $('fr').setAttribute('aria-pressed', String(showOr)); document.body.classList.toggle('fr', showOr); };
+  setFr();
+  const atBottom = () => band.scrollHeight - band.scrollTop - band.clientHeight < 40;
+  const toBottom = () => { band.scrollTop = band.scrollHeight; $('live').classList.remove('show'); };
+  band.addEventListener('scroll', () => $('live').classList.toggle('show', !atBottom()));
+  $('live').onclick = toBottom;
+  band.addEventListener('keydown', (e) => {
+    const step = { ArrowUp: -60, ArrowDown: 60, PageUp: -band.clientHeight * 0.9, PageDown: band.clientHeight * 0.9 }[e.key];
+    if (step) { band.scrollBy({ top: step }); e.preventDefault(); }
+    else if (e.key === 'End') { toBottom(); e.preventDefault(); }
+    else if (e.key === 'Home') { band.scrollTop = 0; e.preventDefault(); }
   });
-  document.getElementById('x').onclick = () => window.api.overlayClose();
+  function segEl(i) {
+    let d = segs.get(i);
+    if (d) return d;
+    d = document.createElement('div'); d.className = 's';
+    const t = document.createElement('p'); t.className = 't';
+    const o = document.createElement('p'); o.className = 'o';
+    d.append(t, o); segs.set(i, d);
+    const after = [...segs.keys()].filter((k) => k > i).sort((a, b) => a - b)[0];
+    $('hist').insertBefore(d, after !== undefined ? segs.get(after) : null);
+    return d;
+  }
+  window.api.onOverlayText((d) => {
+    const stick = atBottom();
+    if (d.fs) document.body.style.setProperty('--fs', Math.max(16, Math.round(d.fs * 0.78)) + 'px');
+    if (d.course !== undefined && d.course !== course) { course = d.course; segs.clear(); $('hist').textContent = ''; }
+    for (const h of d.hist || []) { const e = segEl(h.i); e.children[0].textContent = h.tr; e.children[1].textContent = h.or || ''; }
+    const last = d.hist?.length ? d.hist[d.hist.length - 1].i : null;
+    for (const [i, e] of segs) e.classList.toggle('last', i === last);
+    if (d.tr !== undefined) {
+      const dup = d.hist?.length && !d.prov && d.hist[d.hist.length - 1].tr === d.tr;
+      $('cur').textContent = dup ? '' : (d.tr || (d.ctl?.rec ? '…' : 'Prêt : clique sur ▶ pour démarrer.'));
+      $('cur').hidden = !!dup; $('cur').classList.toggle('prov', !!d.prov);
+      $('or').textContent = dup ? '' : (d.or || '');
+    }
+    const c = d.ctl || {};
+    $('time').textContent = c.clock || '00:00';
+    $('dot').className = c.rec ? (c.paused ? 'pz' : 'on') : '';
+    $('play').disabled = !c.ready || (c.rec && !c.paused) || c.busy;
+    $('play').setAttribute('aria-pressed', String(!!(c.rec && !c.paused)));
+    $('pause').disabled = !c.rec || c.busy;
+    $('pause').setAttribute('aria-pressed', String(!!c.paused));
+    $('stop').disabled = !c.rec || c.busy;
+    $('st').textContent = c.paused ? 'En pause' : (c.st || '');
+    if (stick) toBottom(); else $('live').classList.add('show');
+  });
+  window.api.onTheme?.((t) => { for (const [k, v] of Object.entries(t || {})) if (v) document.documentElement.style.setProperty('--' + k, v); });
+  $('play').onclick = () => window.api.miniCmd('play');
+  $('pause').onclick = () => window.api.miniCmd('pause');
+  $('stop').onclick = () => window.api.miniCmd('stop');
+  $('big').onclick = () => window.api.miniCmd('expand');
+  $('x').onclick = () => window.api.overlayClose();
+  $('fr').onclick = () => { const stick = atBottom(); showOr = !showOr; try { localStorage.setItem('iv-mini-fr', showOr ? '1' : '0'); } catch {} setFr(); if (stick) toBottom(); };
 }
 </script>
 </body>

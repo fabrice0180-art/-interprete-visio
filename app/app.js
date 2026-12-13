@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 
 const LANGS = { fr: 'Français', en: 'Anglais', uk: 'Ukrainien', ru: 'Russe', de: 'Allemand', es: 'Espagnol', it: 'Italien', pl: 'Polonais', pt: 'Portugais', ro: 'Roumain', nl: 'Néerlandais', ar: 'Arabe', zh: 'Chinois', tr: 'Turc' };
 const LANG_NATIVE = { fr: 'français', en: 'anglais', uk: 'ukrainien', ru: 'russe', de: 'allemand', es: 'espagnol', it: 'italien', pl: 'polonais', pt: 'portugais', ro: 'roumain', nl: 'néerlandais', ar: 'arabe', zh: 'chinois', tr: 'turc' };
-const DEF = { src: 'auto', tgt: 'uk', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '', deepl: true };
+const DEF = { src: 'auto', tgt: 'uk', sum: 'fr', mic: true, fs: 34, mode: 'visio', url: '', sourceId: null, sourceName: '', deepl: true, theme: 'auto' };
 let S = { ...DEF };
 let INFO = null;
 
@@ -14,7 +14,7 @@ const fmt = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 36
 const fmtH = (s) => { s = Math.max(0, Math.floor(s)); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
 const gb = (b) => b > 1e9 ? (b / 1e9).toFixed(2).replace('.', ',') + ' Go' : Math.round(b / 1e6) + ' Mo';
 const setPill = (t, c) => { $('#pilltxt').textContent = t; $('#pill').className = c || ''; };
-const livest = (t) => { $('#livest').textContent = t || ''; };
+const livest = (t) => { $('#livest').textContent = t || ''; if (typeof pushOverlay === 'function') pushOverlay(); };
 const saveS = () => api.setSettings({ ui: S });
 const errMsg = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
@@ -139,6 +139,45 @@ async function loadMt() {
   mtReady = true;
 }
 
+/* =================== Thèmes de couleurs =================== */
+const THEMES = [
+  { id: 'auto', name: 'Automatique', sw: ['#ffffff', '#101418', '#ffd84a'] },
+  { id: 'clair', name: 'Clair', sw: ['#ffffff', '#f3f5f8', '#ffd84a'] },
+  { id: 'sombre', name: 'Sombre', sw: ['#0b0e12', '#101418', '#ffd84a'] },
+  { id: 'nuit', name: 'Nuit bleue', sw: ['#0a1428', '#06101f', '#38bdf8'] },
+  { id: 'soleil', name: 'Coucher de soleil', sw: ['#2c1340', '#ff5a7a', '#ff8a4c'] },
+  { id: 'foret', name: 'Forêt', sw: ['#0e1712', '#20342a', '#7bd389'] },
+  { id: 'lavande', name: 'Lavande', sw: ['#faf7ff', '#e2d8f3', '#8b5cf6'] },
+  { id: 'rose', name: 'Rose poudré', sw: ['#fff8f6', '#f1d6d8', '#e86a8a'] },
+  { id: 'contraste', name: 'Contraste élevé', sw: ['#000000', '#ffffff', '#ffff00'] }
+];
+const THEME_VARS = ['pan', 'pan-ink', 'pan-mut', 'pan-btn', 'pan-btnline', 'pan-tag', 'pan-line', 'acc', 'acc-ink', 'acc-txt', 'red'];
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  return Object.fromEntries(THEME_VARS.map((v) => [v, cs.getPropertyValue('--' + v).trim()]));
+}
+function applyTheme(id) {
+  if (!THEMES.some((t) => t.id === id)) id = 'auto';
+  if (id === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = id;
+  for (const b of document.querySelectorAll('#themes button')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
+  api.setTheme?.(themeColors());
+}
+function buildThemes() {
+  const box = $('#themes');
+  box.innerHTML = '';
+  for (const t of THEMES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = t.id; b.setAttribute('aria-pressed', 'false');
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.setAttribute('aria-hidden', 'true');
+    for (const c of t.sw) { const i = document.createElement('i'); i.style.background = c; sw.append(i); }
+    b.append(sw, document.createTextNode(t.name));
+    b.onclick = () => { S.theme = t.id; saveS(); applyTheme(t.id); };
+    box.append(b);
+  }
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((S.theme || 'auto') === 'auto') api.setTheme?.(themeColors()); });
+
 /* =================== Interface : réglages =================== */
 function fillUi() {
   $('#src').innerHTML = opt({ auto: 'Détection automatique', ...LANGS }, S.src);
@@ -149,6 +188,7 @@ function fillUi() {
   document.documentElement.style.setProperty('--fs', S.fs + 'px');
   setMode(S.mode);
   if (S.sourceName) $('#picked').textContent = 'Choisi : ' + S.sourceName;
+  buildThemes(); applyTheme(S.theme);
 }
 for (const id of ['src', 'tgt', 'sum']) $('#' + id).onchange = (e) => { S[id] = e.target.value; saveS(); };
 $('#mic').onchange = (e) => { S.mic = e.target.checked; saveS(); };
@@ -199,15 +239,35 @@ $('#mclose').onclick = () => $('#modal').classList.add('hidden');
 $('#chdir').onclick = async () => { const d = await api.chooseDir(); if (d) $('#savedir').textContent = 'Cours enregistrés dans : ' + d; };
 $('#openDir').onclick = () => api.openPath();
 
-/* =================== Sous-titres flottants =================== */
+/* =================== Mini interface (bandeau toute largeur, au-dessus de la visio) =================== */
 let overlayOn = false;
+const ovLabel = () => { $('#ovb').textContent = overlayOn ? 'Fermer la mini interface' : 'Mini interface'; };
 $('#ovb').onclick = async () => {
-  if (overlayOn) { await api.overlayClose(); overlayOn = false; } else { await api.overlayOpen(); overlayOn = true; setTimeout(pushOverlay, 600); }
-  $('#ovb').textContent = overlayOn ? 'Fermer les sous-titres flottants' : 'Sous-titres flottants';
+  if (overlayOn) { await api.overlayClose(); overlayOn = false; }
+  else { await api.overlayOpen(); overlayOn = true; api.setTheme(themeColors()); setTimeout(pushOverlay, 400); api.mainMinimize(); }
+  ovLabel();
 };
-api.onOverlayClosed(() => { overlayOn = false; $('#ovb').textContent = 'Sous-titres flottants'; });
+api.onOverlayClosed(() => { overlayOn = false; ovLabel(); });
+api.onOverlayReady(() => { api.setTheme(themeColors()); pushOverlay(); });
 let ovState = { tr: '', or: '', prov: false };
-function pushOverlay() { if (overlayOn) api.overlayText({ ...ovState, fs: S.fs }); }
+let stopping = false;
+function pushOverlay() {
+  if (!overlayOn) return;
+  const hist = [];
+  for (let i = Math.max(0, segs.length - 4); i < segs.length; i++) {
+    const s = segs[i];
+    if (typeof s.tr === 'string' && s.tr) hist.push({ i, tr: s.tr, or: s.orig });
+  }
+  api.overlayText({
+    ...ovState, fs: S.fs, hist, course: meta?.at || null,
+    ctl: { rec: recording, paused, ready: asrReady, busy: stopping, clock: $('#clock').textContent, st: $('#livest').textContent }
+  });
+}
+api.onMiniCmd((c) => {
+  if (c === 'play') { if (recording && paused) resume(); else if (!recording) start(); }
+  else if (c === 'pause') { if (recording && !paused) pause(); else if (paused) resume(); }
+  else if (c === 'stop') stop();
+});
 
 /* =================== Capture et découpage de la parole =================== */
 const FR = 480; // 30 ms à 16 kHz
@@ -218,6 +278,7 @@ let lastPartialFrames = 0;
 const finals = [];
 
 function onAudio(x) {
+  if (paused) return;
   const ratio = inRate / 16000;
   const buf = new Float32Array(carry.length + x.length); buf.set(carry); buf.set(x, carry.length);
   let p = rsPos; const out = [];
@@ -502,6 +563,7 @@ async function saveTranscripts() {
 
 /* =================== Enregistrement =================== */
 let usageT = null;
+let paused = false, pauseAt = 0;
 let recording = false, disp = null, mic = null, recs = [], timer = null, meterT = null, t0 = 0, helperOff = null, courseDir = null;
 const pick = (l) => l.find((m) => MediaRecorder.isTypeSupported(m));
 const VM = ['video/mp4;codecs=avc1,opus', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -600,7 +662,7 @@ async function start() {
   vt?.addEventListener('ended', stop);
   at?.addEventListener('ended', stop);
 
-  recording = true; t0 = performance.now();
+  recording = true; paused = false; t0 = performance.now();
   $('#trinfo').textContent = '';
   refreshUsage();
   usageT = setInterval(refreshUsage, 180000);
@@ -608,14 +670,36 @@ async function start() {
   $('#start').classList.add('hidden'); $('#stop').classList.remove('hidden'); $('#outbox').classList.add('hidden');
   $('#mVisio').disabled = $('#mScreen').disabled = true;
   setPill('Enregistrement en cours', 'on');
-  timer = setInterval(() => { $('#clock').textContent = fmt((performance.now() - t0) / 1000); }, 500);
+  timer = setInterval(() => { if (!paused) $('#clock').textContent = fmt((performance.now() - t0) / 1000); pushOverlay(); }, 500);
+  $('#pauseb').classList.remove('hidden'); $('#pauseb').textContent = 'Pause';
   meterT = setInterval(() => { $('#meter span').style.width = Math.min(100, level * 900) + '%'; }, 100);
   saveTranscripts();
 }
 
+function pause() {
+  if (!recording || paused) return;
+  paused = true; pauseAt = performance.now();
+  flushSeg();
+  for (const r of recs) if (r.state === 'recording') r.pause();
+  $('#pauseb').textContent = 'Reprendre';
+  setPill('En pause', 'busy');
+  livest('En pause : rien n\'est traduit ni enregistré.');
+}
+function resume() {
+  if (!recording || !paused) return;
+  t0 += performance.now() - pauseAt; paused = false;
+  for (const r of recs) if (r.state === 'paused') r.resume();
+  $('#pauseb').textContent = 'Pause';
+  setPill('Enregistrement en cours', 'on');
+  livest('');
+}
+$('#pauseb').onclick = () => (paused ? resume() : pause());
+
 async function stop() {
   if (!recording) return;
-  recording = false;
+  if (paused) resume();
+  recording = false; stopping = true;
+  $('#pauseb').classList.add('hidden');
   $('#stop').disabled = true; setPill('Finalisation…', 'busy');
   clearInterval(timer); clearInterval(meterT); clearInterval(usageT); $('#meter span').style.width = '0';
   meta.dur = (performance.now() - t0) / 1000;
@@ -639,6 +723,8 @@ async function stop() {
   $('#stop').classList.add('hidden'); $('#stop').disabled = false; $('#start').classList.remove('hidden');
   $('#mVisio').disabled = $('#mScreen').disabled = false;
   setPill('Cours enregistré', 'ready');
+  stopping = false;
+  livest(overlayOn ? 'Cours enregistré : agrandis la fenêtre pour voir les fichiers.' : '');
 }
 $('#start').onclick = start;
 $('#stop').onclick = stop;

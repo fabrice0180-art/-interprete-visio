@@ -90,7 +90,8 @@ function createMain() {
     backgroundColor: '#0b0e12',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
+    // pas de ralentissement quand la fenêtre est réduite (mini interface)
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false }
   });
   win.loadURL('app://local/index.html' + (process.env.IV_TEST ? '#test' : ''));
   win.on('close', (e) => {
@@ -108,23 +109,32 @@ function createMain() {
 
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 
-/* Fenêtre de sous-titres flottants : toujours au-dessus, invisible dans les captures */
+/* Mini interface : bandeau toute largeur en bas de l'écran, toujours au-dessus, invisible dans les captures */
+let lastTheme = null;
 function openOverlay() {
   if (overlay && !overlay.isDestroyed()) { overlay.show(); return; }
-  const wa = screen.getPrimaryDisplay().workArea;
-  const w = Math.min(980, wa.width - 80), h = 210;
+  const d = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  const wa = d.workArea;
+  const h = Math.min(270, Math.round(wa.height * 0.3));
   overlay = new BrowserWindow({
-    width: w, height: h, x: Math.round(wa.x + (wa.width - w) / 2), y: wa.y + wa.height - h - 40,
-    frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: true, resizable: true,
-    minWidth: 360, minHeight: 110, backgroundColor: '#101418', hasShadow: true,
-    title: 'Sous-titres', fullscreenable: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
+    width: wa.width, height: h, x: wa.x, y: wa.y + wa.height - h,
+    frame: false, transparent: false, alwaysOnTop: true, skipTaskbar: false, resizable: true,
+    minWidth: 420, minHeight: 130, backgroundColor: '#101418', hasShadow: true,
+    title: 'Interprète visio — mini', fullscreenable: false, maximizable: false,
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false }
   });
+  overlay.webContents.on('did-finish-load', () => { if (lastTheme) overlay?.webContents.send('theme', lastTheme); send('overlay-ready'); });
   overlay.setAlwaysOnTop(true, 'screen-saver');
   if (IS_MAC) overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlay.setContentProtection(true);
   overlay.loadURL('app://local/overlay.html');
-  overlay.on('closed', () => { overlay = null; send('overlay-closed'); });
+  overlay.on('closed', () => { overlay = null; send('overlay-closed'); showMain(); });
+}
+function showMain() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
 }
 
 /* Visio ouverte dans le logiciel (Teams, Zoom, Meet dans leur version web) */
@@ -530,6 +540,12 @@ function setupIpc() {
   ipcMain.handle('overlay-open', () => { openOverlay(); return true; });
   ipcMain.handle('overlay-close', () => { overlay?.close(); return true; });
   ipcMain.on('overlay-text', (e, d) => { if (overlay && !overlay.isDestroyed()) overlay.webContents.send('overlay-text', d); });
+  ipcMain.on('theme', (e, t) => { lastTheme = t; if (overlay && !overlay.isDestroyed()) overlay.webContents.send('theme', t); });
+  ipcMain.on('mini-cmd', (e, c) => {
+    if (c === 'expand') { showMain(); return; }
+    if (['play', 'pause', 'stop'].includes(c)) send('mini-cmd', c);
+  });
+  ipcMain.handle('main-minimize', () => { win?.minimize(); return true; });
 
   ipcMain.handle('course-start', async () => {
     let name = `Cours ${stamp()}`, dir = path.join(settings.saveDir, name), i = 2;
