@@ -1,0 +1,124 @@
+{
+  "name": "interprete-visio",
+  "productName": "Interprète visio",
+  "version": "1.0.0",
+  "description": "Traduction en direct et enregistrement des cours en visio",
+  "author": "Fabrice M.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/vendor.js",
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg --universal"
+  },
+  "dependencies": {
+    "docx": "9.15.1"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1",
+    "@huggingface/transformers": "4.3.2"
+  },
+  "build": {
+    "appId": "fr.fabricem.interpretevisio",
+    "productName": "Interprète visio",
+    "copyright": "© 2026 Fabrice M.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "app/**/*",
+      "build/icon.png",
+      "!**/*.map"
+    ],
+    "asar": false,
+    "electronLanguages": [
+      "fr",
+      "en",
+      "en-US",
+      "uk",
+      "ru"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Interprete-visio"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Interprète visio",
+      "artifactName": "Interprete-visio-Setup-${version}.exe",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "Interprète visio ${version}",
+      "installerLanguages": [
+        "fr_FR"
+      ],
+      "language": "1036",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.education",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Interprète visio utilise le micro pour ajouter ta voix à l'enregistrement du cours et pour tes visios.",
+        "NSCameraUsageDescription": "Interprète visio utilise la caméra pour tes visios ouvertes dans le logiciel.",
+        "NSAudioCaptureUsageDescription": "Interprète visio capte le son de la visio pour le traduire et l'enregistrer."
+      },
+      "extraResources": [
+        {
+          "from": "native/mac/build/sysaudio",
+          "to": "bin/sysaudio"
+        }
+      ]
+    },
+    "dmg": {
+      "artifactName": "Interprete-visio-${version}-Mac-universel.dmg",
+      "title": "Interprète visio ${version}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 410,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 560,
+        "height": 380
+      }
+    }
+  }
+}

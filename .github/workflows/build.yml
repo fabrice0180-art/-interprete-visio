@@ -1,0 +1,84 @@
+name: Fabriquer les installateurs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["README.md", "LISEZ-MOI.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (setup.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Dépendances et moteur
+        run: npm ci
+      - name: Vérification du code
+        run: node --check main.js && node --check preload.js
+      - name: Installateur Windows
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+
+  mac:
+    name: Mac universel Intel + puce M (DMG)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Assistant son du Mac (universel)
+        run: bash native/mac/build.sh
+      - name: Dépendances et moteur
+        run: npm ci
+      - name: DMG universel
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --universal --publish never
+      - name: Vérification des deux architectures
+        run: |
+          lipo -archs "dist/mac-universal/Interprète visio.app/Contents/MacOS/Interprète visio"
+          lipo -archs "dist/mac-universal/Interprète visio.app/Contents/Resources/bin/sysaudio"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/*.dmg
+
+  release:
+    name: Publication
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Publier les installateurs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.v.outputs.version }}"
+          NOTES="Interprète visio ${{ steps.v.outputs.version }} — setup Windows et DMG universel (Intel + puce M). Au premier lancement, le logiciel installe ses moteurs d'IA (environ 4 à 5 Go, une seule fois)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/windows/*.exe out/mac/*.dmg --clobber
+          else
+            gh release create "$TAG" out/windows/*.exe out/mac/*.dmg --title "Interprète visio ${{ steps.v.outputs.version }}" --notes "$NOTES"
+          fi

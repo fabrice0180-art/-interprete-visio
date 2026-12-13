@@ -1,0 +1,42 @@
+INTERPRÈTE VISIO — Fabrice M.
+================================
+
+Traduit en direct la personne qui parle dans une visio (Teams, Zoom, Meet),
+enregistre le cours (vidéo, audio, transcriptions) et en fait le résumé complet.
+Tout fonctionne sur l'ordinateur : le son ne part sur aucun serveur.
+
+INSTALLATION
+- Windows : lancer « Interprete-visio-Setup-x.y.z.exe ».
+  Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
+- Mac (Intel et puce M) : ouvrir le DMG, glisser « Interprète visio » dans Applications.
+  Au premier lancement : clic droit sur l'application → « Ouvrir » → « Ouvrir ».
+  Si macOS dit que l'application est endommagée, taper dans le Terminal :
+      xattr -cr "/Applications/Interprète visio.app"
+
+PREMIER LANCEMENT
+Le logiciel installe ses moteurs d'intelligence artificielle (environ 4 à 5 Go, une seule fois) :
+- Whisper Turbo : transcription quasi en temps réel (carte graphique)
+- NLLB-200 : traduction
+- Qwen3 : résumé du cours (thématiques, points importants, leçon, exercices)
+Ensuite, plus besoin d'Internet (sauf pour la visio elle-même).
+
+UTILISATION
+1. Source du son
+   - « Visio dans le logiciel » : coller le lien Teams, Zoom ou Meet, puis « Ouvrir la visio ».
+     Marche sur PC et sur Mac, sans réglage.
+   - « Écran ou appli » : pour les applications Teams ou Zoom installées.
+     Sur Mac : autoriser « Enregistrement de l'écran et de l'audio système » (macOS 13 ou plus).
+2. Langues : langue de la personne qui parle (ou détection automatique) et langue de traduction.
+3. « Démarrer » : la traduction s'affiche pendant que la personne parle.
+   « Sous-titres flottants » : une bande de sous-titres qui reste au-dessus de la visio.
+4. « Arrêter le cours » : tout est déjà enregistré dans Documents/Interprète visio/Cours <date>/ :
+   - Vidéo du cours, Audio du cours
+   - Transcription originale (ce qui a été dit, dans la langue parlée)
+   - Transcription bilingue (.txt, Word, PDF) et sous-titres .srt
+   - « Générer le résumé » : Résumé du cours en Word, PDF et texte
+
+Penser à prévenir le formateur et les participants que le cours est enregistré.
+
+FABRICATION (pour les mises à jour)
+Chaque envoi sur GitHub fabrique automatiquement le setup Windows et le DMG universel
+(onglet « Actions », puis « Releases »).
